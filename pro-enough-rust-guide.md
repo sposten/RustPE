@@ -2045,7 +2045,7 @@ pub fn summarize(entries: &[LogEntry], top: usize) -> Report {
     };
 
     let mut timed: Vec<&LogEntry> = entries.iter().filter(|e| e.latency_ms.is_some()).collect();
-    timed.sort_by(|a, b| b.latency_ms.cmp(&a.latency_ms));
+    timed.sort_by_key(|e| std::cmp::Reverse(e.latency_ms));
     let slowest = timed.into_iter().take(top).cloned().collect();
 
     Report {
