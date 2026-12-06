@@ -2676,6 +2676,9 @@ fn main() {
 ```
 (`cargo add rayon` first.) Because closures passed to rayon must be `Send`/`Sync`, the compiler guarantees this parallel version has no data races.
 
+> [!WARNING]
+> **Data-race-free does not mean bug-free.** Safe Rust rules out *data races* (unsynchronized concurrent memory access), not **deadlocks** or **logic race conditions**. Two threads locking `Mutex` A then B in opposite orders—or one thread locking the same `Mutex` twice before dropping the first guard—will still hang forever, and checking a value under one lock then acting under a second lock can still race. Keep lock scopes short and always acquire multiple locks in a consistent order.
+
 > **Try It Yourself (4 mins):** In the `Arc<Mutex>` example, replace `Arc` with `std::rc::Rc` and read the error. Then remove the `Mutex` (use `Arc<i32>` and try `*counter += 1`) and read that error too. Both mistakes would be silent races in C.
 
 ---
