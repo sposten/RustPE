@@ -2789,22 +2789,22 @@ The idiom is to wrap unsafe code in a **safe API** that makes misuse impossible,
 
 #### Calling C from Rust
 ```rust
-use std::ffi::{CString, c_char, c_int};
+use std::ffi::{CString, c_char, c_double};
 
 unsafe extern "C" {
-    safe fn abs(x: c_int) -> c_int;          // we promise this one is always safe to call
+    safe fn fabs(x: c_double) -> c_double;   // defined for every f64 (even NaN/Inf): truly safe
     fn strlen(s: *const c_char) -> usize;    // this one needs a valid C string: stays unsafe
 }
 
 fn main() {
-    println!("{}", abs(-7));                 // 7, no unsafe block needed
+    println!("{}", fabs(-7.5));              // 7.5, no unsafe block needed
     let text = CString::new("hello").unwrap();   // adds the trailing NUL byte C expects
     // SAFETY: `text` is a valid NUL-terminated string that outlives the call.
     let n = unsafe { strlen(text.as_ptr()) };
     println!("{n}");                         // 5
 }
 ```
-In the 2024 edition, `extern` blocks must be written `unsafe extern` (declaring a foreign function is itself a promise), and individual items can be marked `safe`. `CString` and `CStr` convert between Rust strings and C's NUL-terminated ones.
+In the 2024 edition, `extern` blocks must be written `unsafe extern` (declaring a foreign function is itself a promise), and individual items can be marked `safe` **only** when every possible input is defined in C—for example, C's `abs(c_int)` looks harmless, but `abs(c_int::MIN)` is signed-overflow undefined behavior in C, so marking it `safe` would be unsound. `CString` and `CStr` convert between Rust strings and C's NUL-terminated ones.
 
 For real C libraries you won't hand-write declarations: **`bindgen`** generates them from a C header, and the **`cc`** crate compiles C source files as part of `cargo build` via a `build.rs` script.
 
