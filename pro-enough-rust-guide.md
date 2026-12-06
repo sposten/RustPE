@@ -2365,6 +2365,9 @@ ok
 ```
 (`--data-binary` keeps the newlines; plain `-d` would strip them and glue the lines together.) Stop the server with `Ctrl+C`. It binds to `127.0.0.1` by default, so only your machine can reach it; use `--addr 0.0.0.0:3000` deliberately when you mean to expose it.
 
+> [!WARNING]
+> **This server is a learning scaffold, not production-hardened.** Before exposing an ingest service on `0.0.0.0`, add authentication, bound the stored state (right now `Vec<LogEntry>` grows without limit, so repeated `POST /logs` requests can exhaust RAM), add graceful shutdown, and avoid holding a `std::sync::Mutex` across `summarize()` sorting once the log buffer grows large.
+
 ### 30. Test the Whole Thing: Integration Tests
 
 **The problem:** Unit tests prove the pieces work. You also want proof that the **real binary** and the **real HTTP routes** behave, so a refactor can't quietly break them.
