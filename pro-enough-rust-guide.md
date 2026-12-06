@@ -1994,7 +1994,7 @@ mod tests {
 - `map_err` plus `?` converts serde's error into your own variant and adds the line number (Section 11).
 - The `Level` derives include `Ord` and `Hash`, so it can be a `BTreeMap` or `HashMap` key in the next section.
 
-Run `cargo test` now: four unit tests and one doc test should pass (Cargo will complain that `stats.rs` and `server.rs` don't exist yet; create them as empty files to get going).
+Run `cargo test` now: four unit tests and one doc test should pass (if you're building file-by-file, create empty `src/stats.rs` and `src/server.rs` and temporarily comment out `pub use stats::{Report, summarize};` in `src/lib.rs` until Section 27).
 
 ### 27. Crunch the Numbers: Iterators and Collections
 
@@ -2204,7 +2204,7 @@ fn serve(addr: &str) -> Result<()> {
     runtime.block_on(loglens::server::run(addr))
 }
 ```
-Try it (you'll need Section 29's `server.rs` before this compiles; if you're following along strictly in order, temporarily comment out the `Serve` arm):
+Try it (you'll need Section 29's `server.rs` before this compiles; if you're following along strictly in order, either add a temporary stub `pub async fn run(_addr: &str) -> anyhow::Result<()> { todo!() }` in `src/server.rs`, or comment out both the `Serve` match arm and `fn serve`):
 ```bash
 cargo run -- analyze sample.jsonl --top 3
 ```
