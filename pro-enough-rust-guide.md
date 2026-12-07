@@ -1685,12 +1685,12 @@ When one repo holds several related crates (a core library, a CLI and a server, 
 ```toml
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/cli", "crates/server"]
+members = ["crates/app-core", "crates/app-cli", "crates/app-server"]
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
 ```
-Each member can then write `serde = { workspace = true }` to share one version. `cargo build` and `cargo test` at the root operate on everything; `cargo test -p cli` targets one member. Members depend on each other by path: `core = { path = "../core" }`.
+Each member can then write `serde = { workspace = true }` to share one version. `cargo build` and `cargo test` at the root operate on everything; `cargo test -p app-cli` targets one member. Members depend on each other by path: `app-core = { path = "../app-core" }`. (Avoid naming a crate plain `core` or `std`: it shadows Rust's built-in `::core` crate and breaks macros like `serde` and `thiserror` that expand to `::core::...` paths.)
 
 > [!TIP]
 > **Start with one package, split later.** A single package with `lib.rs` plus `main.rs` (which is what Part 5 builds) covers most projects. Split into a workspace when compile times hurt or when parts need to be published or reused separately.
