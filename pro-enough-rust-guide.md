@@ -2489,7 +2489,7 @@ cargo build --release
 ls -lh target/release/loglens
 ./target/release/loglens analyze sample.jsonl
 ```
-The release binary is a single native executable with no runtime to install. Copy it to another machine with the same OS and CPU architecture and it runs. To make it smaller and a bit faster, add a release profile to `Cargo.toml`:
+The release binary is a single native executable with no language runtime to install. On macOS and Windows, copying it to another machine with the same OS and CPU architecture usually just works. On Linux, the default target dynamically links against `glibc`, so a binary built on a newer distro can fail on an older distro or on Alpine Linux (which uses `musl`); for a fully static Linux binary, build against the `musl` target (e.g., `rustup target add x86_64-unknown-linux-musl` and `cargo build --release --target x86_64-unknown-linux-musl`). To make it smaller and a bit faster, add a release profile to `Cargo.toml`:
 ```toml
 [profile.release]
 lto = true          # link-time optimization across crates
@@ -2503,7 +2503,7 @@ cargo install --path .     # copies the binary into ~/.cargo/bin
 loglens --version
 ```
 
-To containerize the server, a multi-stage Dockerfile builds with the official `rust` image and copies just the binary into a slim image (the Pro Enough Guide to VMs, Docker & Kubernetes covers the pattern).
+To containerize the server, a multi-stage Dockerfile builds with the official `rust` image and copies just the binary into a matching slim image (use a Debian slim runtime matching the builder's `glibc`, or compile for a `musl` target if copying into `alpine` or `scratch`; the Pro Enough Guide to VMs, Docker & Kubernetes covers the pattern).
 
 #### The Whole Picture
 | Need | Rust tool or idea | Section |
