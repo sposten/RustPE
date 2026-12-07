@@ -2832,7 +2832,14 @@ Set `crate-type = ["cdylib"]` (shared library) or `["staticlib"]` under `[lib]` 
 #### The Checklist, In Order
 1. **Measure in release mode.** `cargo run --release`. Debug builds can be 10–50x slower for tight loops. Never benchmark a debug build.
 2. **Measure before optimizing.** For a CLI, **`hyperfine`** compares commands: `hyperfine './target/release/loglens analyze big.jsonl'`. For functions, **`criterion`** (or the newer **`divan`**) gives statistically sound microbenchmarks under `cargo bench`.
-3. **Profile to find the hot spot.** **`samply`** (`cargo install --locked samply`, then `samply record ./target/release/app`) opens a Firefox Profiler view and works on Linux, macOS and Windows. **`cargo flamegraph`** draws a flame graph. On macOS, Instruments works too. Add `debug = true` under `[profile.release]` while profiling so you see function names.
+3. **Profile to find the hot spot.** **`samply`** (`cargo install --locked samply`, then `samply record ./target/profiling/app`) opens a Firefox Profiler view and works on Linux, macOS and Windows. **`cargo flamegraph`** draws a flame graph. On macOS, Instruments works too. To keep function names without editing `[profile.release]`—and without letting Section 31's `strip = true` strip your debug symbols back out—add a custom profile to `Cargo.toml` and build with `cargo build --profile profiling`:
+
+   ```toml
+   [profile.profiling]
+   inherits = "release"
+   debug = true
+   strip = false
+   ```
 4. **Then fix the usual suspects:**
 
 | Smell | Faster version |
