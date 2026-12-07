@@ -2747,16 +2747,16 @@ A function has a fixed number of typed arguments. `println!("{a} and {}", b)` ta
 ```rust
 macro_rules! square_all {
     ($($x:expr),* $(,)?) => {
-        vec![$($x * $x),*]
+        vec![$({ let v = $x; v * v }),*]
     };
 }
 
 fn main() {
-    let v = square_all![1, 2, 3];    // vec![1 * 1, 2 * 2, 3 * 3]
+    let v = square_all![1, 2, 3];
     println!("{v:?}");                // [1, 4, 9]
 }
 ```
-Read the pattern like a regex for code: `$x:expr` captures an expression, `$(...),*` repeats with commas between, `$(,)?` allows an optional trailing comma. The right side is the code to generate, with the same repetition syntax. Other fragment types include `ident`, `ty`, `tt` (any token tree) and `literal`.
+Read the pattern like a regex for code: `$x:expr` captures an expression, `$(...),*` repeats with commas between, `$(,)?` allows an optional trailing comma. The right side is the code to generate, with the same repetition syntax. Binding `let v = $x` inside a block ensures each argument is evaluated **once** (writing `$x * $x` directly would evaluate a function call like `next()` twice and multiply two different values!). Other fragment types include `ident`, `ty`, `tt` (any token tree) and `literal`.
 
 #### Derive Macros
 `#[derive(Debug, Serialize)]` runs a **procedural macro** that reads your struct's definition and generates an `impl` block. Writing your own derive uses the `syn` and `quote` crates and is a weekend project for later. To see what any macro expands to, install `cargo-expand` (`cargo install cargo-expand`) and run `cargo expand`.
