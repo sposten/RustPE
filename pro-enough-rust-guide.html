@@ -357,6 +357,18 @@
     .callout.try { background: #fffbeb; border-color: #d97706; }
     .quote { margin: 1rem 0; padding: 0.4rem 1rem; border-left: 4px solid var(--border); color: var(--muted); }
 
+    /* Math (MathJax SVG) and figures */
+    .math-display { overflow-x: auto; margin: 1rem 0; text-align: center; }
+    .math-display mjx-container[display="true"] { margin: 0.4em 0 !important; }
+    mjx-container svg { overflow: visible; }
+    figure { margin: 1.2rem 0; text-align: center; }
+    img { max-width: 100%; height: auto; }
+    figcaption, .figcap { color: var(--muted); font-size: 0.88rem; margin-top: 0.4rem; }
+    @media print {
+      .math-display { overflow: visible; page-break-inside: avoid; }
+      img { max-height: 7.5in; page-break-inside: avoid; }
+    }
+
 </style>
 </head>
 <body>
@@ -436,31 +448,7 @@
 <li><a href="#concurrency-async">Concurrency &amp; Async</a></li>
 </ul>
 </li>
-<li><a href="#appendix-b-the-pro-enough-glossary">Appendix B: The "Pro Enough" Glossary</a><ul>
-<li><a href="#a">A</a></li>
-<li><a href="#b">B</a></li>
-<li><a href="#c">C</a></li>
-<li><a href="#d">D</a></li>
-<li><a href="#e">E</a></li>
-<li><a href="#f">F</a></li>
-<li><a href="#g">G</a></li>
-<li><a href="#h">H</a></li>
-<li><a href="#i">I</a></li>
-<li><a href="#j">J</a></li>
-<li><a href="#l">L</a></li>
-<li><a href="#m">M</a></li>
-<li><a href="#n">N</a></li>
-<li><a href="#o">O</a></li>
-<li><a href="#p">P</a></li>
-<li><a href="#q">Q</a></li>
-<li><a href="#r">R</a></li>
-<li><a href="#s">S</a></li>
-<li><a href="#t">T</a></li>
-<li><a href="#u">U</a></li>
-<li><a href="#v">V</a></li>
-<li><a href="#w">W</a></li>
-<li><a href="#z">Z</a></li>
-</ul>
+<li><a href="#appendix-b-the-pro-enough-glossary">Appendix B: The "Pro Enough" Glossary</a>
 </li>
 <li><a href="#appendix-c-where-to-learn-more">Appendix C: Where to Learn More</a><ul>
 <li><a href="#books">Books</a></li>
@@ -920,7 +908,7 @@ println!("{} has {} days", days[0], days.len());
 </code></pre>
 <p>Array indexing is bounds-checked. <code>days[10]</code> panics instead of reading random memory. When you need a growable list (which is most of the time), use <code>Vec</code> (Section 18).</p>
 <div class="callout try">
-<p><strong>Try It Yourself (3 mins):</strong> Print <code>i32::MAX</code>, <code>u64::MAX</code> and <code>f64::EPSILON</code>. Then write <code>let x: u8 = 255; let y = x + 1;</code> and run it with <code>cargo run</code> (debug) to see the overflow panic. Change it to <code>x.checked_add(1)</code> and print the result.</p>
+<p><strong>Try It Yourself (3 mins):</strong> Print <code>i32::MAX</code>, <code>u64::MAX</code> and <code>f64::EPSILON</code>. Then write <code>let mut x: u8 = 255; x += 1;</code> and run it with <code>cargo run</code> (debug) to see the runtime overflow panic (if you write <code>let x: u8 = 255; let y = x + 1;</code>, the compiler catches the constant overflow even earlier as a compile error!). Try <code>cargo run --release</code> to see it wrap to <code>0</code>, then switch to <code>x.checked_add(1)</code> and print the result.</p>
 </div>
 <hr>
 <h3 id="8-functions-expressions-control-flow">8. Functions, Expressions &amp; Control Flow</h3>
@@ -2025,7 +2013,7 @@ fn main() {
 <h4 id="the-orphan-rule">The Orphan Rule</h4>
 <p>You can implement a trait for a type only if <strong>either the trait or the type is defined in your crate</strong>. You can implement <code>Display</code> for your <code>Celsius</code>, or your <code>Summary</code> for <code>Vec&lt;i32&gt;</code>, but not the standard <code>Display</code> for the standard <code>Vec</code>. This keeps two crates from conflicting. The workaround is the newtype pattern from Section 9: wrap it (<code>struct Lines(Vec&lt;String&gt;)</code>) and implement on the wrapper.</p>
 <div class="callout try">
-<p><strong>Try It Yourself (4 mins):</strong> Implement <code>Display</code> for a <code>struct Money { cents: i64 }</code> so that <code>println!("{}", Money { cents: 12345 })</code> prints <code>$123.45</code> (hint: <code>self.cents / 100</code> and <code>self.cents % 100</code> with <code>{:02}</code>). Then call <code>.to_string()</code> on one.</p>
+<p><strong>Try It Yourself (4 mins):</strong> Implement <code>Display</code> for a <code>struct Money { cents: i64 }</code> so that <code>println!("{}", Money { cents: 12345 })</code> prints <code>$123.45</code> and <code>Money { cents: -50 }</code> prints <code>-$0.50</code> (hint: check <code>self.cents &lt; 0</code> for the sign, then use <code>let abs = self.cents.unsigned_abs();</code> with <code>abs / 100</code> and <code>abs % 100</code> formatted as <code>{:02}</code>—plain <code>cents / 100</code> and <code>cents % 100</code> breaks on negative values like <code>$-123.-45</code>). Then call <code>.to_string()</code> on one.</p>
 </div>
 <hr>
 <h3 id="21-generics-trait-bounds">21. Generics &amp; Trait Bounds</h3>
@@ -2208,12 +2196,12 @@ fn main() {
 <p>When one repo holds several related crates (a core library, a CLI and a server, say), make a workspace. A root <code>Cargo.toml</code>:</p>
 <pre><code class="language-toml">[workspace]
 resolver = "3"
-members = ["crates/core", "crates/cli", "crates/server"]
+members = ["crates/app-core", "crates/app-cli", "crates/app-server"]
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
 </code></pre>
-<p>Each member can then write <code>serde = { workspace = true }</code> to share one version. <code>cargo build</code> and <code>cargo test</code> at the root operate on everything; <code>cargo test -p cli</code> targets one member. Members depend on each other by path: <code>core = { path = "../core" }</code>.</p>
+<p>Each member can then write <code>serde = { workspace = true }</code> to share one version. <code>cargo build</code> and <code>cargo test</code> at the root operate on everything; <code>cargo test -p app-cli</code> targets one member. Members depend on each other by path: <code>app-core = { path = "../app-core" }</code>. (Avoid naming a crate plain <code>core</code> or <code>std</code>: it shadows Rust's built-in <code>::core</code> crate and breaks macros like <code>serde</code> and <code>thiserror</code> that expand to <code>::core::...</code> paths.)</p>
 <div class="callout tip">
 <p><strong class="label">Tip</strong></p>
 <p><strong>Start with one package, split later.</strong> A single package with <code>lib.rs</code> plus <code>main.rs</code> (which is what Part 5 builds) covers most projects. Split into a workspace when compile times hurt or when parts need to be published or reused separately.</p>
@@ -2481,7 +2469,7 @@ mod tests {
 <li><code>map_err</code> plus <code>?</code> converts serde's error into your own variant and adds the line number (Section 11).</li>
 <li>The <code>Level</code> derives include <code>Ord</code> and <code>Hash</code>, so it can be a <code>BTreeMap</code> or <code>HashMap</code> key in the next section.</li>
 </ul>
-<p>Run <code>cargo test</code> now: four unit tests and one doc test should pass (Cargo will complain that <code>stats.rs</code> and <code>server.rs</code> don't exist yet; create them as empty files to get going).</p>
+<p>Run <code>cargo test</code> now: four unit tests and one doc test should pass (if you're building file-by-file, create empty <code>src/stats.rs</code> and <code>src/server.rs</code> and temporarily comment out <code>pub use stats::{Report, summarize};</code> in <code>src/lib.rs</code> until Section 27).</p>
 <h3 id="27-crunch-the-numbers-iterators-and-collections">27. Crunch the Numbers: Iterators and Collections</h3>
 <p><strong>The problem:</strong> Turn a pile of entries into a report: counts per level and per service, the error rate, average latency, and the slowest requests.</p>
 <p><strong>The fix:</strong> collections from Section 18 and iterator chains from Section 19. Create <code>src/stats.rs</code>:</p>
@@ -2684,7 +2672,7 @@ fn serve(addr: &amp;str) -&gt; Result&lt;()&gt; {
     runtime.block_on(loglens::server::run(addr))
 }
 </code></pre>
-<p>Try it (you'll need Section 29's <code>server.rs</code> before this compiles; if you're following along strictly in order, temporarily comment out the <code>Serve</code> arm):</p>
+<p>Try it (you'll need Section 29's <code>server.rs</code> before this compiles; if you're following along strictly in order, either add a temporary stub <code>pub async fn run(_addr: &amp;str) -&gt; anyhow::Result&lt;()&gt; { todo!() }</code> in <code>src/server.rs</code>, or comment out both the <code>Serve</code> match arm and <code>fn serve</code>):</p>
 <pre><code class="language-bash">cargo run -- analyze sample.jsonl --top 3
 </code></pre>
 <pre><code class="language-text">warning: line 7: invalid JSON: expected value at line 1 column 1
@@ -2834,6 +2822,10 @@ curl -s 'localhost:3000/report?top=2'
 {"total":7,"by_level":{"DEBUG":1,"INFO":3,"WARN":1,"ERROR":2},"by_service":{"api":3,...
 </code></pre>
 <p>(<code>--data-binary</code> keeps the newlines; plain <code>-d</code> would strip them and glue the lines together.) Stop the server with <code>Ctrl+C</code>. It binds to <code>127.0.0.1</code> by default, so only your machine can reach it; use <code>--addr 0.0.0.0:3000</code> deliberately when you mean to expose it.</p>
+<div class="callout caution">
+<p><strong class="label">Warning</strong></p>
+<p><strong>This server is a learning scaffold, not production-hardened.</strong> Before exposing an ingest service on <code>0.0.0.0</code>, add authentication, bound the stored state (right now <code>Vec&lt;LogEntry&gt;</code> grows without limit, so repeated <code>POST /logs</code> requests can exhaust RAM), add graceful shutdown, and avoid holding a <code>std::sync::Mutex</code> across <code>summarize()</code> sorting once the log buffer grows large.</p>
+</div>
 <h3 id="30-test-the-whole-thing-integration-tests">30. Test the Whole Thing: Integration Tests</h3>
 <p><strong>The problem:</strong> Unit tests prove the pieces work. You also want proof that the <strong>real binary</strong> and the <strong>real HTTP routes</strong> behave, so a refactor can't quietly break them.</p>
 <p><strong>The fix:</strong> two integration test files (Section 24). First, <code>tests/cli.rs</code> runs the compiled binary. Cargo sets <code>CARGO_BIN_EXE_&lt;name&gt;</code> for integration tests, so no extra crates are needed:</p>
@@ -2943,7 +2935,7 @@ cargo test
 ls -lh target/release/loglens
 ./target/release/loglens analyze sample.jsonl
 </code></pre>
-<p>The release binary is a single native executable with no runtime to install. Copy it to another machine with the same OS and CPU architecture and it runs. To make it smaller and a bit faster, add a release profile to <code>Cargo.toml</code>:</p>
+<p>The release binary is a single native executable with no language runtime to install. On macOS and Windows, copying it to another machine with the same OS and CPU architecture usually just works. On Linux, the default target dynamically links against <code>glibc</code>, so a binary built on a newer distro can fail on an older distro or on Alpine Linux (which uses <code>musl</code>); for a fully static Linux binary, build against the <code>musl</code> target (e.g., <code>rustup target add x86_64-unknown-linux-musl</code> and <code>cargo build --release --target x86_64-unknown-linux-musl</code>). To make it smaller and a bit faster, add a release profile to <code>Cargo.toml</code>:</p>
 <pre><code class="language-toml">[profile.release]
 lto = true          # link-time optimization across crates
 codegen-units = 1   # slower build, better optimization
@@ -2953,7 +2945,7 @@ strip = true        # drop debug symbols from the binary
 <pre><code class="language-bash">cargo install --path .     # copies the binary into ~/.cargo/bin
 loglens --version
 </code></pre>
-<p>To containerize the server, a multi-stage Dockerfile builds with the official <code>rust</code> image and copies just the binary into a slim image (the Pro Enough Guide to VMs, Docker &amp; Kubernetes covers the pattern).</p>
+<p>To containerize the server, a multi-stage Dockerfile builds with the official <code>rust</code> image and copies just the binary into a matching slim image (use a Debian slim runtime matching the builder's <code>glibc</code>, or compile for a <code>musl</code> target if copying into <code>alpine</code> or <code>scratch</code>; the Pro Enough Guide to VMs, Docker &amp; Kubernetes covers the pattern).</p>
 <h4 id="the-whole-picture">The Whole Picture</h4>
 <table>
 <thead>
@@ -3170,6 +3162,10 @@ fn main() {
 }
 </code></pre>
 <p>(<code>cargo add rayon</code> first.) Because closures passed to rayon must be <code>Send</code>/<code>Sync</code>, the compiler guarantees this parallel version has no data races.</p>
+<div class="callout caution">
+<p><strong class="label">Warning</strong></p>
+<p><strong>Data-race-free does not mean bug-free.</strong> Safe Rust rules out <em>data races</em> (unsynchronized concurrent memory access), not <strong>deadlocks</strong> or <strong>logic race conditions</strong>. Two threads locking <code>Mutex</code> A then B in opposite orders—or one thread locking the same <code>Mutex</code> twice before dropping the first guard—will still hang forever, and checking a value under one lock then acting under a second lock can still race. Keep lock scopes short and always acquire multiple locks in a consistent order.</p>
+</div>
 <div class="callout try">
 <p><strong>Try It Yourself (4 mins):</strong> In the <code>Arc&lt;Mutex&gt;</code> example, replace <code>Arc</code> with <code>std::rc::Rc</code> and read the error. Then remove the <code>Mutex</code> (use <code>Arc&lt;i32&gt;</code> and try <code>*counter += 1</code>) and read that error too. Both mistakes would be silent races in C.</p>
 </div>
@@ -3248,16 +3244,16 @@ async fn main() {
 <h4 id="writing-a-macro-rules-macro">Writing a <code>macro_rules!</code> Macro</h4>
 <pre><code class="language-rust">macro_rules! square_all {
     ($($x:expr),* $(,)?) =&gt; {
-        vec![$($x * $x),*]
+        vec![$({ let v = $x; v * v }),*]
     };
 }
 
 fn main() {
-    let v = square_all![1, 2, 3];    // vec![1 * 1, 2 * 2, 3 * 3]
+    let v = square_all![1, 2, 3];
     println!("{v:?}");                // [1, 4, 9]
 }
 </code></pre>
-<p>Read the pattern like a regex for code: <code>$x:expr</code> captures an expression, <code>$(...),*</code> repeats with commas between, <code>$(,)?</code> allows an optional trailing comma. The right side is the code to generate, with the same repetition syntax. Other fragment types include <code>ident</code>, <code>ty</code>, <code>tt</code> (any token tree) and <code>literal</code>.</p>
+<p>Read the pattern like a regex for code: <code>$x:expr</code> captures an expression, <code>$(...),*</code> repeats with commas between, <code>$(,)?</code> allows an optional trailing comma. The right side is the code to generate, with the same repetition syntax. Binding <code>let v = $x</code> inside a block ensures each argument is evaluated <strong>once</strong> (writing <code>$x * $x</code> directly would evaluate a function call like <code>next()</code> twice and multiply two different values!). Other fragment types include <code>ident</code>, <code>ty</code>, <code>tt</code> (any token tree) and <code>literal</code>.</p>
 <h4 id="derive-macros">Derive Macros</h4>
 <p><code>#[derive(Debug, Serialize)]</code> runs a <strong>procedural macro</strong> that reads your struct's definition and generates an <code>impl</code> block. Writing your own derive uses the <code>syn</code> and <code>quote</code> crates and is a weekend project for later. To see what any macro expands to, install <code>cargo-expand</code> (<code>cargo install cargo-expand</code>) and run <code>cargo expand</code>.</p>
 <div class="callout tip">
@@ -3286,22 +3282,22 @@ fn main() {
 </code></pre>
 <p>The idiom is to wrap unsafe code in a <strong>safe API</strong> that makes misuse impossible, and to document every block with a <code>// SAFETY:</code> comment explaining why it's sound. Clippy can require those comments (<code>clippy::undocumented_unsafe_blocks</code>).</p>
 <h4 id="calling-c-from-rust">Calling C from Rust</h4>
-<pre><code class="language-rust">use std::ffi::{CString, c_char, c_int};
+<pre><code class="language-rust">use std::ffi::{CString, c_char, c_double};
 
 unsafe extern "C" {
-    safe fn abs(x: c_int) -&gt; c_int;          // we promise this one is always safe to call
+    safe fn fabs(x: c_double) -&gt; c_double;   // defined for every f64 (even NaN/Inf): truly safe
     fn strlen(s: *const c_char) -&gt; usize;    // this one needs a valid C string: stays unsafe
 }
 
 fn main() {
-    println!("{}", abs(-7));                 // 7, no unsafe block needed
+    println!("{}", fabs(-7.5));              // 7.5, no unsafe block needed
     let text = CString::new("hello").unwrap();   // adds the trailing NUL byte C expects
     // SAFETY: `text` is a valid NUL-terminated string that outlives the call.
     let n = unsafe { strlen(text.as_ptr()) };
     println!("{n}");                         // 5
 }
 </code></pre>
-<p>In the 2024 edition, <code>extern</code> blocks must be written <code>unsafe extern</code> (declaring a foreign function is itself a promise), and individual items can be marked <code>safe</code>. <code>CString</code> and <code>CStr</code> convert between Rust strings and C's NUL-terminated ones.</p>
+<p>In the 2024 edition, <code>extern</code> blocks must be written <code>unsafe extern</code> (declaring a foreign function is itself a promise), and individual items can be marked <code>safe</code> <strong>only</strong> when every possible input is defined in C—for example, C's <code>abs(c_int)</code> looks harmless, but <code>abs(c_int::MIN)</code> is signed-overflow undefined behavior in C, so marking it <code>safe</code> would be unsound. <code>CString</code> and <code>CStr</code> convert between Rust strings and C's NUL-terminated ones.</p>
 <p>For real C libraries you won't hand-write declarations: <strong><code>bindgen</code></strong> generates them from a C header, and the <strong><code>cc</code></strong> crate compiles C source files as part of <code>cargo build</code> via a <code>build.rs</code> script.</p>
 <h4 id="calling-rust-from-c">Calling Rust from C</h4>
 <pre><code class="language-rust">#[unsafe(no_mangle)]
@@ -3321,9 +3317,14 @@ pub extern "C" fn add(a: i32, b: i32) -&gt; i32 {
 <ol>
 <li><strong>Measure in release mode.</strong> <code>cargo run --release</code>. Debug builds can be 10–50x slower for tight loops. Never benchmark a debug build.</li>
 <li><strong>Measure before optimizing.</strong> For a CLI, <strong><code>hyperfine</code></strong> compares commands: <code>hyperfine './target/release/loglens analyze big.jsonl'</code>. For functions, <strong><code>criterion</code></strong> (or the newer <strong><code>divan</code></strong>) gives statistically sound microbenchmarks under <code>cargo bench</code>.</li>
-<li><strong>Profile to find the hot spot.</strong> <strong><code>samply</code></strong> (<code>cargo install --locked samply</code>, then <code>samply record ./target/release/app</code>) opens a Firefox Profiler view and works on Linux, macOS and Windows. <strong><code>cargo flamegraph</code></strong> draws a flame graph. On macOS, Instruments works too. Add <code>debug = true</code> under <code>[profile.release]</code> while profiling so you see function names.</li>
-<li><strong>Then fix the usual suspects:</strong></li>
+<li><strong>Profile to find the hot spot.</strong> <strong><code>samply</code></strong> (<code>cargo install --locked samply</code>, then <code>samply record ./target/profiling/app</code>) opens a Firefox Profiler view and works on Linux, macOS and Windows. <strong><code>cargo flamegraph</code></strong> draws a flame graph. On macOS, Instruments works too. To keep function names without editing <code>[profile.release]</code>—and without letting Section 31's <code>strip = true</code> strip your debug symbols back out—add a custom profile to <code>Cargo.toml</code> and build with <code>cargo build --profile profiling</code>:</li>
 </ol>
+<p><code>toml
+   [profile.profiling]
+   inherits = "release"
+   debug = true
+   strip = false</code>
+4. <strong>Then fix the usual suspects:</strong></p>
 <table>
 <thead>
 <tr>
