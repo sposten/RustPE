@@ -1498,7 +1498,7 @@ fn main() {
 #### The Orphan Rule
 You can implement a trait for a type only if **either the trait or the type is defined in your crate**. You can implement `Display` for your `Celsius`, or your `Summary` for `Vec<i32>`, but not the standard `Display` for the standard `Vec`. This keeps two crates from conflicting. The workaround is the newtype pattern from Section 9: wrap it (`struct Lines(Vec<String>)`) and implement on the wrapper.
 
-> **Try It Yourself (4 mins):** Implement `Display` for a `struct Money { cents: i64 }` so that `println!("{}", Money { cents: 12345 })` prints `$123.45` (hint: `self.cents / 100` and `self.cents % 100` with `{:02}`). Then call `.to_string()` on one.
+> **Try It Yourself (4 mins):** Implement `Display` for a `struct Money { cents: i64 }` so that `println!("{}", Money { cents: 12345 })` prints `$123.45` and `Money { cents: -50 }` prints `-$0.50` (hint: check `self.cents < 0` for the sign, then use `let abs = self.cents.unsigned_abs();` with `abs / 100` and `abs % 100` formatted as `{:02}`—plain `cents / 100` and `cents % 100` breaks on negative values like `$-123.-45`). Then call `.to_string()` on one.
 
 ---
 
