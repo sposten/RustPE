@@ -409,7 +409,7 @@ println!("{} has {} days", days[0], days.len());
 ```
 Array indexing is bounds-checked. `days[10]` panics instead of reading random memory. When you need a growable list (which is most of the time), use `Vec` (Section 18).
 
-> **Try It Yourself (3 mins):** Print `i32::MAX`, `u64::MAX` and `f64::EPSILON`. Then write `let x: u8 = 255; let y = x + 1;` and run it with `cargo run` (debug) to see the overflow panic. Change it to `x.checked_add(1)` and print the result.
+> **Try It Yourself (3 mins):** Print `i32::MAX`, `u64::MAX` and `f64::EPSILON`. Then write `let mut x: u8 = 255; x += 1;` and run it with `cargo run` (debug) to see the runtime overflow panic (if you write `let x: u8 = 255; let y = x + 1;`, the compiler catches the constant overflow even earlier as a compile error!). Try `cargo run --release` to see it wrap to `0`, then switch to `x.checked_add(1)` and print the result.
 
 ---
 
